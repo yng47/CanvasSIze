@@ -12,9 +12,9 @@ Change the output dimensions without altering the camera perspective or distorti
 
 Tested with Redshift cameras in Cinema 4D 2027.
 
-Installation guide: 
-Place both CanvasSize.tif and CanvasSize.py into your  
+Installation guide:  
+• Place both CanvasSize.tif and CanvasSize.py into your  
 `C:\Users\***USERNAME***\AppData\Roaming\Maxon\***MAXONVERSION***\library\scripts`  
-Change Username and Maxon Version in path to match your build.  
-Inside Cinema4D find scipt in Extensions -> User Scripts.  
-Alternatively make button for your toolbar via Window -> Customization -> Command Manager, toggle "Edit Palettes", in Name Filter type "CanvasSize", drag into desired location in your editor. Window -> Customization -> Save Layout (choose prefered layout or simply "save as startup").
+• Change Username and Maxon Version in path to match your build.  
+• Inside Cinema4D find scipt in Extensions -> User Scripts.  
+• Alternatively make button for your toolbar via Window -> Customization -> Command Manager, toggle "Edit Palettes", in Name Filter type "CanvasSize", drag into desired location in your editor. Window -> Customization -> Save Layout (choose prefered layout or simply "save as startup").
