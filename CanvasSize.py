@@ -51,7 +51,7 @@ class ExtendCameraDialog(gui.GeDialog):
         rd = doc.GetActiveRenderData()
 
         if not cam:
-            gui.MessageDialog("Select a Redshift camera.")
+            gui.MessageDialog("Select a camera.")
             return True
 
         old_w = rd[c4d.RDATA_XRES]
@@ -60,11 +60,30 @@ class ExtendCameraDialog(gui.GeDialog):
         k = (new_w / new_h) / (old_w / old_h)
         name = f"{new_w}x{new_h}"
 
+        # Standard cameras use scalar film gate and film offsets.
+        # Redshift cameras use vector sensor size and shift parameters.
+        is_standard = cam.GetType() == c4d.Ocamera
+
         try:
-            sensor = cam[c4d.RSCAMERAOBJECT_SENSOR_SIZE]
-            shift = cam[c4d.RSCAMERAOBJECT_SENSOR_SHIFT]
+            if is_standard:
+                if cam[c4d.CAMERA_PROJECTION] != c4d.Pperspective:
+                    gui.MessageDialog("Select a perspective camera.")
+                    return True
+
+                sensor = cam[c4d.CAMERAOBJECT_APERTURE]
+                shift_x = cam[c4d.CAMERAOBJECT_FILM_OFFSET_X]
+                shift_y = cam[c4d.CAMERAOBJECT_FILM_OFFSET_Y]
+
+                if sensor is None or sensor <= 0 or shift_x is None or shift_y is None:
+                    raise ValueError("Invalid film gate or film offset.")
+            else:
+                sensor = cam[c4d.RSCAMERAOBJECT_SENSOR_SIZE]
+                shift = cam[c4d.RSCAMERAOBJECT_SENSOR_SHIFT]
+
+                if not isinstance(sensor, c4d.Vector) or not isinstance(shift, c4d.Vector):
+                    raise ValueError("Invalid Redshift camera parameters.")
         except Exception:
-            gui.MessageDialog("Select a valid Redshift camera.")
+            gui.MessageDialog("Select a valid Cinema 4D or Redshift camera.")
             return True
 
         # Preserve original global transformation
@@ -91,18 +110,24 @@ class ExtendCameraDialog(gui.GeDialog):
             if tag.GetType() in blocked_tags:
                 tag.Remove()
 
-        # Compensate camera projection
-        new_cam[c4d.RSCAMERAOBJECT_SENSOR_SIZE] = c4d.Vector(
-            sensor.x * k,
-            sensor.y,
-            sensor.z
-        )
+        # Compensate camera projection while keeping vertical framing.
+        if is_standard:
+            new_cam[c4d.CAMERAOBJECT_APERTURE_PRESET] = c4d.CAMERAOBJECT_APERTURE_PRESET_CUSTOM
+            new_cam[c4d.CAMERAOBJECT_APERTURE] = sensor * k
+            new_cam[c4d.CAMERAOBJECT_FILM_OFFSET_X] = shift_x / k
+            new_cam[c4d.CAMERAOBJECT_FILM_OFFSET_Y] = shift_y
+        else:
+            new_cam[c4d.RSCAMERAOBJECT_SENSOR_SIZE] = c4d.Vector(
+                sensor.x * k,
+                sensor.y,
+                sensor.z
+            )
 
-        new_cam[c4d.RSCAMERAOBJECT_SENSOR_SHIFT] = c4d.Vector(
-            shift.x / k,
-            shift.y,
-            shift.z
-        )
+            new_cam[c4d.RSCAMERAOBJECT_SENSOR_SHIFT] = c4d.Vector(
+                shift.x / k,
+                shift.y,
+                shift.z
+            )
 
         # Synchronize resolution and film aspect
         new_rd.SetResolution(new_w, new_h, 1.0)
